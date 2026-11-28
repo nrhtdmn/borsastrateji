@@ -1,0 +1,166 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Strateji Laboratuvarı</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#171d26"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#0e1218;--p:#171d26;--b:#283241;--t:#e4e9f0;--m:#8693a6;--g:#2bb5a0;--r:#e5534b;--a:#3b6cf6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:14px/1.45 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;padding:10px 14px;background:var(--p);border-bottom:1px solid var(--b)}
+header b{font-size:17px}.fx span{margin-right:14px;color:var(--m)}.fx b{color:var(--t);font-size:14px}
+nav{display:flex;overflow-x:auto;background:var(--p);border-bottom:1px solid var(--b)}
+nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--m);padding:11px 16px;cursor:pointer;white-space:nowrap;font:inherit}
+nav button.on{color:var(--t);border-bottom-color:var(--a)}
+main{padding:14px;max-width:1200px;margin:auto}section{display:none}section.on{display:block}
+.card{background:var(--p);border:1px solid var(--b);border-radius:6px;padding:12px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,textarea,.btn{background:var(--bg);color:var(--t);border:1px solid var(--b);border-radius:4px;padding:8px;font:inherit}
+.btn{cursor:pointer;background:var(--a);border-color:var(--a)}.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #fff}
+.btn.s{background:var(--r);border-color:var(--r)}.btn.b{background:var(--g);border-color:var(--g)}.btn.x{background:none;border-color:var(--b);color:var(--m)}
+textarea{width:100%;height:160px;font:12px/1.5 ui-monospace,monospace}
+table{width:100%;border-collapse:collapse}td,th{padding:7px;border-bottom:1px solid var(--b);text-align:right}td:first-child,th:first-child{text-align:left}th{color:var(--m);font-weight:500}
+.up{color:var(--g)}.dn{color:var(--r)}.m{color:var(--m)}#tv{height:480px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}.grid .card{margin:0}
+a{color:#7aa2ff}.chip{display:inline-block;padding:4px 8px;margin:0 6px 6px 0;border:1px solid var(--b);border-radius:4px}
+.scroll{overflow-x:auto}#ch svg{display:block;margin-bottom:10px}
+</style></head><body>
+<header><b>Strateji Laboratuvarı</b><div class="fx" id="fx">Kurlar yükleniyor…</div><button class="btn" id="inst" hidden onclick="ip.prompt();this.hidden=true" style="margin-left:auto">Uygulamayı yükle</button></header><div id="tape"></div>
+<nav><button class="on" data-t="p">Piyasa</button><button data-t="h">Hesaplar</button><button data-t="s">Stratejiler</button><button data-t="k">Karşılaştırma</button><button data-t="l">Kaynaklar</button></nav>
+<main>
+<section id="p" class="on">
+<div class="card row"><select id="sym" aria-label="Sembol"></select><div id="q" style="flex:1"></div></div>
+<div class="card"><div id="tv"></div></div>
+<div class="card row"><select id="ta" aria-label="Hesap"></select><input id="am" type="number" min="0" placeholder="Tutar (hesap para biriminde)"><select id="ot" aria-label="Emir tipi"><option value="">Piyasa emri<option value="limit">Limit<option value="stop">Stop</select><input id="op" type="number" step="any" placeholder="Emir fiyatı (varlık birimi)"><button class="btn b" onclick="tr('buy')">Al</button><button class="btn s" onclick="tr('sell')">Sat</button><button class="btn x" onclick="apply()">Hesabın stratejisinin sinyalini uygula</button></div>
+<p class="m">Tutar boşsa tüm nakit ile alır / tüm pozisyonu satar. Komisyon %0,1. Limit: fiyat hedefe inince alır / çıkınca satar. Stop: tersi (zarar kes, kırılımda al). Bekleyen emirler Hesaplar sekmesinde; sayfa her açıldığında ve açıkken dakikada bir günlük yüksek/düşük ile kontrol edilir.</p>
+</section>
+<section id="h">
+<div class="card row"><input id="an" placeholder="Hesap adı"><select id="ac"><option>TRY<option>USD<option>EUR</select><input id="ab" type="number" min="1" placeholder="Başlangıç bakiyesi"><select id="as"></select><div id="asy" class="row" style="gap:0;flex-basis:100%"></div><label class="chip"><input type="checkbox" id="aa" checked> Stratejiyi otomatik uygula</label><span class="m" style="flex-basis:100%">Otomatik: seçtiğin sembollerde strateji, günde bir kez (sayfayı açınca) kapanmış mumlara bakarak al/sat yapar. Gerçek piyasada ileriye dönük test budur.</span><button class="btn" onclick="mk()">Hesap aç</button></div>
+<div class="grid" id="accs"></div><div class="row" style="margin-top:12px"><button class="btn x" onclick="exp()">Yedekle (JSON)</button><label class="btn x">Geri yükle<input type="file" id="imp" accept=".json" hidden></label></div><div class="card row" style="margin-top:12px"><b>Bulut</b><span id="cu" class="m"></span><span id="cin"><input id="em" type="email" placeholder="e-posta" autocomplete="username"> <input id="pw" type="password" placeholder="şifre" autocomplete="current-password"> <button class="btn" onclick="lgn('signInWithEmailAndPassword')">Giriş</button> <button class="btn x" onclick="lgn('createUserWithEmailAndPassword')">Kayıt ol</button></span><button class="btn x" id="cout" hidden onclick="AU.m.signOut(AU.a)">Çıkış</button><span id="cl" class="m"></span><span class="m" style="flex-basis:100%">Giriş yapınca hesapların Firestore'a kaydolur ve her cihazda aynıdır. Bot, uygulama kapalıyken de stratejileri ve emirleri çalıştırır.</span></div>
+</section>
+<section id="s">
+<div class="card"><div id="sl"></div>
+<input id="sn" placeholder="Strateji adı" style="margin-bottom:8px"><textarea id="sc" spellcheck="false" aria-label="Strateji kodu"></textarea>
+<div class="row" style="margin-top:8px"><button class="btn" onclick="ss()">Kaydet</button><button class="btn x" onclick="test()">Karşılaştırma sekmesindeki seçimle test et</button><span id="tr" class="m"></span></div>
+<p class="m">Kod bir fonksiyonun gövdesidir. <code>c</code> = bugüne kadarki kapanış fiyatları dizisi. <code>ind.sma(c,n)</code>, <code>ind.ema(c,n)</code>, <code>ind.rsi(c,n)</code> kullanabilirsin. <code>'buy'</code> veya <code>'sell'</code> döndür; boş dönersen bekler. Al-sat tek pozisyon, tam bakiye ile yapılır.</p></div>
+</section>
+<section id="k">
+<div class="card"><div id="cbx" class="row" style="gap:0"></div><div class="row"><select id="cc" aria-label="Getiri para birimi"><option value="">Getiri: varlığın kendi birimi<option>TRY<option>USD<option>EUR</select><input id="xsl" type="number" min="0" placeholder="Zarar kes %" style="width:110px"><input id="xtp" type="number" min="0" placeholder="Kâr al %" style="width:110px"><button class="btn" onclick="cmp()">Geçmiş veride karşılaştır (son 2 yıl)</button><span id="bh" class="m"></span></div><p class="m">Birden fazla sembol seçersen strateji hepsine eşit sermayeyle uygulanır (sepet). Para birimi seçersen getiri geçmiş kurla çevrilerek hesaplanır. Satıra tıkla: al/sat işaretlerini ve portföy eğrisini gör. Zarar kes / kâr al, tüm stratejilere ek risk kuralı olarak uygulanır. Test dönemi, serinin son %30 kısmının getirisidir: stratejiyi yazarken bakmadığın bir dönem gibi düşün. Genel getiri iyi, test dönemi kötüyse strateji geçmişe fazla uydurulmuş (overfit) olabilir. Sharpe: riske göre getiri (1 üstü iyi).</p></div>
+<div class="card scroll"><table id="cmp"></table></div><div class="card" id="ch" hidden></div>
+<div class="card scroll"><b>Hesap sıralaması (canlı sanal portföy)</b><table><tr><th>Hesap<th>Strateji<th>Getiri</tr><tbody id="lb"></tbody></table></div>
+</section>
+<section id="l"><div class="card">
+<p><a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> · <a href="https://www.kap.org.tr/" target="_blank" rel="noopener">KAP bildirimleri</a> · <a href="https://www.tcmb.gov.tr/" target="_blank" rel="noopener">TCMB</a> · <a href="https://www.borsaistanbul.com/" target="_blank" rel="noopener">Borsa İstanbul</a> · <a href="https://tr.investing.com/economic-calendar/" target="_blank" rel="noopener">Ekonomik takvim</a> · <a href="https://www.spk.gov.tr/" target="_blank" rel="noopener">SPK yatırımcı eğitimi</a></p>
+<p class="m">Veri kaynakları: kripto için Binance, hisse/emtia için Yahoo Finance (BIST ve ABD ~15 dk gecikmeli), kurlar için Frankfurter (ECB). Geçmiş performans geleceği garanti etmez; bu araç eğitim amaçlıdır, yatırım tavsiyesi değildir. Geriye dönük testler komisyonu içerir, kayma (slippage) ve vergiyi içermez.</p></div><div class="card" id="ev"></div><div class="card" id="scr"></div></section>
+</main>
+<script src="https://s3.tradingview.com/tv.js"></script>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const SYMS={BTCUSDT:{n:'Bitcoin',cur:'USD',src:'bn',tv:'BINANCE:BTCUSDT'},ETHUSDT:{n:'Ethereum',cur:'USD',src:'bn',tv:'BINANCE:ETHUSDT'},
+'XU100.IS':{n:'BIST 100',cur:'TRY',tv:'BIST:XU100'},'THYAO.IS':{n:'THY',cur:'TRY',tv:'BIST:THYAO'},'ASELS.IS':{n:'Aselsan',cur:'TRY',tv:'BIST:ASELS'},'GARAN.IS':{n:'Garanti BBVA',cur:'TRY',tv:'BIST:GARAN'},
+AAPL:{n:'Apple',cur:'USD',tv:'NASDAQ:AAPL'},MSFT:{n:'Microsoft',cur:'USD',tv:'NASDAQ:MSFT'},'GC=F':{n:'Altın (ons)',cur:'USD',tv:'COMEX:GC1!'},'EURTRY=X':{n:'EUR/TRY',cur:'TRY',tv:'FX_IDC:EURTRY'}};
+const PRE=[['Al ve tut',"return 'buy'"],['SMA 20/50 kesişim',"return ind.sma(c,20)>ind.sma(c,50)?'buy':'sell'"],['EMA 12/26',"return ind.ema(c,12)>ind.ema(c,26)?'buy':'sell'"],['RSI 14 (30/70)',"const r=ind.rsi(c,14);if(r<30)return 'buy';if(r>70)return 'sell'"]];
+let S;try{S=JSON.parse(localStorage.sl1)}catch(x){}
+S=S||{acc:[],str:PRE.map((p,i)=>({id:i+1,name:p[0],code:p[1]}))};
+const FB={apiKey:'',authDomain:'',projectId:'',appId:''}; // Firebase konsolundan doldur
+let U,DB,FS,AU,ref,unsub,pt,RDY,BASE=+localStorage.slb||0;const READY=new Promise(r=>RDY=r);
+const lsave=()=>{try{localStorage.sl1=JSON.stringify(S)}catch(x){}},save=()=>{S.ts=Date.now();lsave();clearTimeout(pt);if(U)pt=setTimeout(push,3000)};
+const R={TRY:1,USD:0,EUR:0},C={};
+const f=(n,d=2)=>isFinite(n)?n.toLocaleString('tr-TR',{maximumFractionDigits:d}):'-',col=n=>n>=0?'up':'dn';
+const ind={sma:(a,n)=>a.slice(-n).reduce((x,y)=>x+y,0)/n,
+ema:(a,n)=>{const k=2/(n+1);let e=a[0];for(const v of a)e=v*k+e*(1-k);return e},
+rsi:(a,n)=>{let g=0,l=0;for(let i=a.length-n;i<a.length;i++){const d=a[i]-a[i-1];d>0?g+=d:l-=d}return l?100-100/(1+g/l):100}};
+
+async function fx(){try{const j=await(await fetch('https://api.frankfurter.app/latest?from=USD&to=TRY,EUR')).json();R.USD=j.rates.TRY;R.EUR=j.rates.TRY/j.rates.EUR;
+$('#fx').innerHTML=`<span>USD/TRY <b>${f(R.USD,4)}</b></span><span>EUR/TRY <b>${f(R.EUR,4)}</b></span><span>${j.date}</span>`;ui();chk().then(auto)}catch(x){$('#fx').textContent='Kur alınamadı'}}
+
+async function candles(s){if(C[s])return C[s];const m=SYMS[s];let r;
+if(m.src=='bn'){const j=await(await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=1d&limit=730`)).json();r=j.map(k=>({t:k[0],h:+k[2],l:+k[3],c:+k[4]}))}
+else{const u=`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?range=2y&interval=1d`;const j=await(await fetch('https://corsproxy.io/?'+encodeURIComponent(u))).json();const x=j.chart.result[0],q=x.indicators.quote[0];r=x.timestamp.map((t,i)=>({t:t*1000,h:q.high[i],l:q.low[i],c:q.close[i]})).filter(k=>k.c!=null)}
+return C[s]=r}
+
+function bt(code,cs,K,SL,TP){let ep=0;const fn=new Function('c','ind',code),P=cs.map(k=>k.c),kk=i=>K?K[i]:1;let cash=1000,q=0,n=0,w=0,b=0,pk=0,dd=0,eq=[],dt=[],td=[];
+for(let i=50;i<P.length;i++){let s=fn(P.slice(0,i+1),ind);const p=P[i]*kk(i);if(q&&((SL&&P[i]<=ep*(1-SL/100))||(TP&&P[i]>=ep*(1+TP/100))))s='sell';
+if(s=='buy'&&!q){q=cash*.999/p;b=cash;cash=0;ep=P[i];td.push([i,1,P[i]])}else if(s=='sell'&&q){cash=q*p*.999;q=0;n++;if(cash>b)w++;td.push([i,0,P[i]])}
+const e=cash+q*p;eq.push(e);dt.push(new Date(cs[i].t).toISOString().slice(0,10));pk=Math.max(pk,e);dd=Math.max(dd,1-e/pk)}
+return{ret:(eq.at(-1)/1000-1)*100,dd:dd*100,n,win:n?w/n*100:0,eq,dt,td,bh:(P.at(-1)*kk(P.length-1)/(P[50]*kk(50))-1)*100}}
+const sh=e=>{const r=e.slice(1).map((v,i)=>v/e[i]-1),m=r.reduce((a,b)=>a+b,0)/r.length,sd=Math.sqrt(r.reduce((a,b)=>a+(b-m)**2,0)/r.length);return sd?m/sd*Math.sqrt(252):0},oos=e=>(e.at(-1)/e[Math.floor(e.length*.7)]-1)*100;
+const spark=e=>{const mn=Math.min(...e),mx=Math.max(...e),n=e.length;return`<svg width="90" height="24" aria-hidden="true"><polyline fill="none" stroke="#7aa2ff" points="${e.filter((_,i)=>i%4==0).map((v,i)=>`${(i*4*90/n).toFixed(1)},${(24-(v-mn)/(mx-mn||1)*22).toFixed(1)}`).join(' ')}"/></svg>`};
+
+let H,LAST={};const sel=()=>[...document.querySelectorAll('#cbx input:checked')].map(i=>i.value);
+async function hfx(){if(H)return H;const d=new Date(Date.now()-7.3e10).toISOString().slice(0,10),j=await(await fetch(`https://api.frankfurter.app/${d}..?from=USD&to=TRY,EUR`)).json();H={};for(const t in j.rates){const r=j.rates[t];H[t]={USD:r.TRY,EUR:r.TRY/r.EUR,TRY:1}}return H}
+async function K(cs,a,b){if(!b||a==b)return null;const h=await hfx(),D=Object.keys(h).sort();let j=0;return cs.map(c=>{const d=new Date(c.t).toISOString().slice(0,10);while(j+1<D.length&&D[j+1]<=d)j++;return h[D[j]][a]/h[D[j]][b]})}
+async function run(code,syms,tgt,SL,TP){const res=[];for(const s of syms){const cs=await candles(s);res.push({s,...bt(code,cs,await K(cs,SYMS[s].cur,tgt),SL,TP)})}
+if(res.length==1)return{...res[0],parts:res};
+const D=[...new Set(res.flatMap(r=>r.dt))].sort(),eq=D.map(()=>0);
+res.forEach(r=>{const m=new Map(r.dt.map((d,i)=>[d,r.eq[i]]));let l=1000;D.forEach((d,i)=>{if(m.has(d))l=m.get(d);eq[i]+=l})});
+let pk=0,dd=0;eq.forEach(e=>{pk=Math.max(pk,e);dd=Math.max(dd,1-e/pk)});
+return{ret:(eq.at(-1)/(1000*res.length)-1)*100,dd:dd*100,n:res.reduce((a,r)=>a+r.n,0),win:res.reduce((a,r)=>a+r.win,0)/res.length,eq,bh:res.reduce((a,r)=>a+r.bh,0)/res.length,parts:res}}
+async function cmp(){const ss=sel(),t=$('#cc').value;if(!ss.length)return alert('En az bir sembol seç');$('#cmp').innerHTML='<tr><td>Veri alınıyor…';$('#ch').hidden=true;
+const r=[];for(const x of S.str){try{r.push({n:x.name,...await run(x.code,ss,t,+$('#xsl').value,+$('#xtp').value)})}catch(y){r.push({n:x.name,err:y.message})}}
+r.sort((a,b)=>(b.ret??-1e9)-(a.ret??-1e9));LAST={r};const g=r.find(x=>!x.err);
+$('#bh').textContent=g?`Al-tut (aynı dönem${ss.length>1?', eşit ağırlık':''}): ${f(g.bh)}%`:'Veri alınamadı (ağ/proxy). Biraz sonra tekrar dene.';
+$('#cmp').innerHTML='<tr><th>Strateji<th>Getiri<th>Maks. düşüş<th>İşlem<th>Kazanan %<th>Sharpe<th>Test dönemi<th>Eğri</tr>'+r.map((x,i)=>x.err?`<tr><td>${esc(x.n)}<td colspan="7" class="dn">Hata: ${esc(x.err)}</tr>`:`<tr style="cursor:pointer" onclick="show(${i})"><td>${esc(x.n)}<td class="${col(x.ret)}">${f(x.ret)}%<td>${f(x.dd)}%<td>${x.n}<td>${f(x.win,0)}<td>${f(sh(x.eq))}<td class="${col(oos(x.eq))}">${f(oos(x.eq))}%<td>${spark(x.eq)}</tr>`).join('')}
+function pc(p){const cs=C[p.s],P=cs.map(k=>k.c),n=P.length,mn=Math.min(...P),mx=Math.max(...P),X=i=>(i/(n-1)*600).toFixed(1),Y=v=>(118-(v-mn)/(mx-mn||1)*112).toFixed(1);
+return`<div class="m">${SYMS[p.s].n}</div><svg viewBox="0 0 600 124" width="100%" role="img" aria-label="${SYMS[p.s].n} fiyat ve işlemler"><polyline fill="none" stroke="#8693a6" stroke-width="1.2" points="${P.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>${p.td.map(([i,b,v])=>`<path d="M${X(i)} ${(+Y(v)+(b?3:-3)).toFixed(1)}l-5 ${b?8:-8}h10z" fill="${b?'#2bb5a0':'#e5534b'}"/>`).join('')}</svg>`}
+function ec(x){const e=x.eq,n=e.length,b=1000*x.parts.length,mn=Math.min(...e,b),mx=Math.max(...e,b),X=i=>(i/(n-1)*600).toFixed(1),Y=v=>(118-(v-mn)/(mx-mn||1)*112).toFixed(1);
+return`<div class="m">Portföy değeri (başlangıç ${f(b,0)})</div><svg viewBox="0 0 600 124" width="100%" role="img" aria-label="Portföy değeri"><line x1="0" x2="600" y1="${Y(b)}" y2="${Y(b)}" stroke="#283241" stroke-dasharray="4"/><polyline fill="none" stroke="#7aa2ff" stroke-width="1.5" points="${e.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/></svg>`}
+function show(i){const x=LAST.r[i];if(!x||x.err)return;const el=$('#ch');el.hidden=false;el.innerHTML=`<b>${esc(x.n)}</b> <span class="m">▲ al · ▼ sat</span>`+x.parts.map(pc).join('')+ec(x)}
+async function test(){const ss=sel();if(!ss.length)return alert('Karşılaştırma sekmesinde sembol seç');try{const r=await run($('#sc').value,ss,$('#cc').value,+$('#xsl').value,+$('#xtp').value);$('#tr').innerHTML=`${ss.length} sembol: getiri <b class="${col(r.ret)}">${f(r.ret)}%</b>, maks. düşüş ${f(r.dd)}%, ${r.n} işlem, al-tut ${f(r.bh)}%`}catch(x){$('#tr').innerHTML='<span class="dn">Hata: '+esc(x.message)+'</span>'}}
+
+const acc=()=>S.acc.find(a=>a.id==$('#ta').value);
+async function val(a){let v=a.cash;for(const s in a.pos){const q=a.pos[s].q;if(q>0){try{v+=q*(await candles(s)).at(-1).c*R[SYMS[s].cur]/R[a.cur]}catch(x){}}}return v}
+async function trade(a,sym,side,amt,px,quiet){const alert=quiet?()=>{}:window.alert.bind(window);let p=px;try{p=p||(await candles(sym)).at(-1).c}catch(x){return alert('Fiyat alınamadı')}
+const pa=p*R[SYMS[sym].cur]/R[a.cur];if(!(pa>0))return alert('Kur henüz yüklenmedi');const pos=a.pos[sym]||(a.pos[sym]={q:0,avg:0});
+if(side=='buy'){const sp=Math.min(amt||a.cash,a.cash);if(sp<=0)return alert('Yetersiz nakit');const q=sp*.999/pa;pos.avg=(pos.avg*pos.q+q*pa)/(pos.q+q);pos.q+=q;a.cash-=sp;lg(a,sym,side,q,pa)}
+else{if(!(pos.q>0))return alert('Bu sembolde pozisyon yok');const sq=amt?Math.min(pos.q,amt/pa):pos.q;a.cash+=sq*pa*.999;pos.q-=sq;lg(a,sym,side,sq,pa)}
+save();rAcc();return true}
+function tr(side){const a=acc();if(!a)return alert('Önce Hesaplar sekmesinden hesap aç');const sym=$('#sym').value,amt=+$('#am').value||null,ty=$('#ot').value,px=+$('#op').value;
+if(!ty)return trade(a,sym,side,amt);if(!(px>0))return alert('Emir fiyatını gir');
+(a.ords=a.ords||[]).push({id:Date.now(),sym,side,ty,px,amt,ts:Date.now()});save();rAcc();chk()}
+function co(a,o){const x=S.acc.find(z=>z.id==a);x.ords=x.ords.filter(z=>z.id!=o);save();rAcc()}
+async function chk(){await READY;const seen={};for(const a of S.acc)for(const o of [...(a.ords||[])]){try{if(!seen[o.sym]){delete C[o.sym];seen[o.sym]=1}
+const cs=await candles(o.sym),L=cs.at(-1).c,x=cs.filter(k=>k.t>o.ts).concat({h:L,l:L}),hi=x.some(k=>(k.h??k.c)>=o.px),lo=x.some(k=>(k.l??k.c)<=o.px);
+if((o.ty=='limit')==(o.side=='buy')?lo:hi){await trade(a,o.sym,o.side,o.amt,o.px,true);a.ords=a.ords.filter(z=>z.id!=o.id);save()}}catch(x){}}rAcc()}
+async function apply(){const a=acc();if(!a)return alert('Önce hesap aç');const st=S.str.find(x=>x.id==a.strat);if(!st)return alert('Bu hesaba strateji atanmamış');
+try{const sg=new Function('c','ind',st.code)((await candles($('#sym').value)).map(k=>k.c),ind);sg=='buy'||sg=='sell'?trade(a,$('#sym').value,sg):alert('Strateji şu an bekle diyor')}catch(x){alert('Strateji hatası: '+x.message)}}
+function mk(){const b=+$('#ab').value;if(!(b>0))return alert('Başlangıç bakiyesi gir');S.acc.push({id:Date.now(),name:$('#an').value||'Hesap '+(S.acc.length+1),cur:$('#ac').value,cash:b,start:b,strat:$('#as').value,pos:{},log:[],syms:[...document.querySelectorAll('#asy input:checked')].map(i=>i.value),auto:$('#aa').checked,last:''});save();ui();auto()}
+function del(id){if(confirm('Hesap silinsin mi?')){S.acc=S.acc.filter(a=>a.id!=id);save();ui()}}
+async function rAcc(){let h='',rows=[];for(const a of S.acc){const v=await val(a),pl=(v/a.start-1)*100,sn=S.str.find(x=>x.id==a.strat)?.name||'Elle';rows.push({a,pl,sn});
+h+=`<div class="card"><div class="row"><b>${esc(a.name)}</b><span class="m">${a.cur} · ${esc(sn)}${a.auto&&a.syms?.length?' · oto: '+a.syms.join(', '):''}</span><button class="btn x" style="margin-left:auto" onclick="del(${a.id})">Sil</button></div><div style="font-size:20px;margin:6px 0">${f(v)} ${a.cur} <span class="${col(pl)}">${pl>=0?'+':''}${f(pl)}%</span></div><div class="m">Nakit ${f(a.cash)} · ${Object.entries(a.pos).filter(([,p])=>p.q>0).map(([s,p])=>s+' '+f(p.q,4)).join(', ')||'pozisyon yok'}</div>${(a.ords||[]).map(o=>`<div class="m">${o.side=='buy'?'Al':'Sat'} ${o.ty} ${o.sym} @ ${f(o.px,4)} <a href="#" onclick="co(${a.id},${o.id});return false">iptal</a></div>`).join('')}${(a.log||[]).length?`<details class="m"><summary>İşlem geçmişi (${a.log.length})</summary>${a.log.slice(-8).reverse().map(l=>`<div>${new Date(l[0]).toLocaleDateString('tr-TR')} ${l[2]=='buy'?'Al':'Sat'} ${l[1]} ${f(l[3],4)} @ ${f(l[4])} ${a.cur}</div>`).join('')}</details>`:''}</div>`}
+$('#accs').innerHTML=h||'<p class="m">Henüz hesap yok. Para birimi ve strateji seçip ilk hesabını aç.</p>';
+rows.sort((x,y)=>y.pl-x.pl);$('#lb').innerHTML=rows.map(r=>`<tr><td>${esc(r.a.name)}<td>${esc(r.sn)}<td class="${col(r.pl)}">${f(r.pl)}%</tr>`).join('')||'<tr><td colspan="3" class="m">Hesap yok</tr>'}
+function ss(){const n=$('#sn').value.trim(),c=$('#sc').value;if(!n)return alert('Strateji adı gir');try{new Function('c','ind',c)}catch(x){return alert('Sözdizimi hatası: '+x.message)}
+const o=S.str.find(x=>x.name==n);o?o.code=c:S.str.push({id:Date.now(),name:n,code:c});save();ui()}
+function ld(id){const x=S.str.find(s=>s.id==id);$('#sn').value=x.name;$('#sc').value=x.code}
+function ds(id){S.str=S.str.filter(x=>x.id!=id);save();ui()}
+function ui(){$('#as').innerHTML='<option value="">Elle (strateji yok)'+S.str.map(x=>`<option value="${x.id}">${esc(x.name)}`).join('');
+const v=$('#ta').value;$('#ta').innerHTML=S.acc.map(a=>`<option value="${a.id}">${esc(a.name)} (${a.cur})`).join('');if(v)$('#ta').value=v;
+$('#sl').innerHTML=S.str.map(x=>`<span class="chip"><a href="#" onclick="ld(${x.id});return false">${esc(x.name)}</a> <a href="#" class="m" aria-label="Sil" onclick="ds(${x.id});return false">✕</a></span>`).join('');rAcc()}
+const lg=(a,s,d,q,p)=>(a.log=a.log||[]).push([Date.now(),s,d,q,p]);
+async function auto(){await READY;const td=new Date().toISOString().slice(0,10);
+for(const a of S.acc){const st=S.str.find(x=>x.id==a.strat);if(!a.auto||!st||!a.syms?.length||a.last==td)continue;
+try{const sg={};for(const s of a.syms){const cs=await candles(s);let P=cs.map(k=>k.c);if(new Date(cs.at(-1).t).toISOString().slice(0,10)==td)P=P.slice(0,-1);if(P.length>50)sg[s]=new Function('c','ind',st.code)(P,ind)}
+for(const s in sg)if(sg[s]=='sell'&&a.pos[s]?.q>0)await trade(a,s,'sell',null,null,true);
+const fl=a.syms.filter(s=>!(a.pos[s]?.q>0)),per=a.cash/(fl.length||1);
+for(const s of fl)if(sg[s]=='buy')await trade(a,s,'buy',per,null,true);
+a.last=td;save()}catch(x){}}rAcc()}
+function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='strateji-lab-yedek.json';a.click()}
+function tvw(id,name,cfg){const s=document.createElement('script'),d=$(id);s.src='https://s3.tradingview.com/external-embedding/embed-widget-'+name+'.js';s.async=true;s.textContent=JSON.stringify({colorTheme:'dark',isTransparent:true,locale:'tr',width:'100%',...cfg});d.className+=' tradingview-widget-container';d.appendChild(s)}
+function ev(){tvw('#ev','events',{height:500,importanceFilter:'-1,0,1',currencyFilter:'USD,EUR,TRY'});tvw('#scr','screener',{height:500,defaultColumn:'overview',defaultScreen:'general',market:'turkey',showToolbar:true})}
+async function cloud(){setTimeout(RDY,6000);if(!FB.projectId)return RDY();try{
+const [a,b,c]=await Promise.all(['app','auth','firestore'].map(m=>import(`https://www.gstatic.com/firebasejs/10.14.1/firebase-${m}.js`)));
+const app=a.initializeApp(FB),au=b.getAuth(app);FS=c.getFirestore(app);DB=c;AU={m:b,a:au};
+b.onAuthStateChanged(au,u=>{U=u;if(unsub)unsub();$('#cu').textContent=u?u.email:'Giriş yapılmadı';$('#cin').hidden=!!u;$('#cout').hidden=!u;
+if(u){ref=c.doc(FS,'users',u.uid);unsub=c.onSnapshot(ref,got,()=>$('#cl').textContent='Senkron hatası')}else RDY()})}catch(x){$('#cl').textContent='Bulut yüklenemedi';RDY()}}
+function got(snap){RDY();if(!snap.exists())return push();const d=snap.data();
+if(d.ts>BASE){S=JSON.parse(d.json);BASE=d.ts;localStorage.slb=BASE;lsave();ui();$('#cl').textContent='Bulut: '+new Date(d.ts).toLocaleTimeString('tr-TR')}else if((S.ts||0)>BASE)push()}
+async function push(){if(!U||!ref)return;const ts=Date.now();S.ts=ts;try{const js=JSON.stringify(S);
+await DB.runTransaction(FS,async tx=>{const d=await tx.get(ref);if(d.exists()&&d.data().ts!=BASE)throw 'c';tx.set(ref,{json:js,ts})});
+BASE=ts;localStorage.slb=ts;lsave();$('#cl').textContent='Bulut: '+new Date(ts).toLocaleTimeString('tr-TR')}catch(x){if(x=='c')got(await DB.getDoc(ref));else $('#cl').textContent='Senkron hatası (çevrimdışı?)'}}
+const lgn=f=>AU?AU.m[f](AU.a,$('#em').value,$('#pw').value).catch(e=>$('#cl').textContent=e.code):alert('index.html içindeki FB ayarını doldur');
+function tv(){$('#tv').innerHTML='';if(window.TradingView)new TradingView.widget({container_id:'tv',symbol:SYMS[$('#sym').value].tv,interval:'D',theme:'dark',locale:'tr',timezone:'Europe/Istanbul',autosize:true,allow_symbol_change:true,studies:['RSI@tv-basicstudies','MASimple@tv-basicstudies']})}
+async function quote(){const s=$('#sym').value;delete C[s];try{const cs=await candles(s),a=cs.at(-1).c,ch=(a/cs.at(-2).c-1)*100;$('#q').innerHTML=`<b style="font-size:20px">${f(a,4)} ${SYMS[s].cur}</b> <span class="${col(ch)}">${ch>=0?'+':''}${f(ch)}%</span> <span class="m">${SYMS[s].n}</span>`}catch(x){$('#q').textContent='Veri alınamadı'}}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(e=>e.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.t).classList.add('on');if(b.dataset.t=='h'||b.dataset.t=='k')rAcc();if(b.dataset.t=='l'&&!$('#ev').firstChild)ev()});
+$('#sym').innerHTML=Object.entries(SYMS).map(([k,v])=>`<option value="${k}">${v.n} (${k})`).join('');['#cbx','#asy'].forEach(i=>$(i).innerHTML=Object.entries(SYMS).map(([k,v])=>`<label class="chip"><input type="checkbox" value="${k}"${k=='BTCUSDT'?' checked':''}> ${v.n}</label>`).join(''));
+$('#sym').onchange=()=>{tv();quote()};$('#sc').value=S.str[1]?.code||PRE[1][1];$('#sn').value='Yeni strateji';
+let ip;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('#inst').hidden=false});if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));
+tvw('#tape','ticker-tape',{symbols:[{proName:'FX_IDC:USDTRY',title:'USD/TRY'},{proName:'FX_IDC:EURTRY',title:'EUR/TRY'},{proName:'BIST:XU100',title:'BIST 100'},{proName:'BINANCE:BTCUSDT',title:'BTC'},{proName:'TVC:GOLD',title:'Altın'},{proName:'NASDAQ:AAPL',title:'AAPL'}],displayMode:'adaptive'});
+$('#imp').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!j.acc||!j.str)throw 0;S=j;save();ui()}catch(x){alert('Geçersiz yedek dosyası')}};
+ui();fx();quote();addEventListener('load',tv);cloud();setInterval(()=>{quote();chk().then(auto)},60000);
+</script></body></html>
