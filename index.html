@@ -11,6 +11,7 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="css/app.css">
   <script src="vendor/lightweight-charts.js"></script>
+  <script>window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__installEvt=e;});</script>
 </head>
 <body>
   <div class="app">
@@ -33,6 +34,7 @@
         <a href="#/sozluk"><span class="ic">🔤</span>Terimler Sözlüğü</a>
         <a href="#/araclar"><span class="ic">🧮</span>Hesap Araçları</a>
       </nav>
+      <button class="install-side" id="installSide" hidden><span>📲</span><div>Uygulamayı yükle<small>Ana ekrana ekle, tam ekran aç</small></div></button>
       <div class="side-foot">Bu uygulama eğitim amaçlıdır; yatırım tavsiyesi değildir. Para sanal, fiyatlar gerçektir (Yahoo Finance ~15 dk gecikmeli, Binance).</div>
     </aside>
     <div>
@@ -41,6 +43,7 @@
         <div class="ttl" id="ttl"></div>
         <div class="tape" id="tape"></div>
         <div class="sp"></div>
+        <button class="btn sm install-top" id="installTop" hidden title="Uygulamayı yükle">📲 Yükle</button>
         <select id="profSel" aria-label="Aktif profil"></select>
         <span id="profVal" class="b"></span>
       </header>

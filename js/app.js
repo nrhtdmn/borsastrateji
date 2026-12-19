@@ -2,7 +2,7 @@
 import { S, save, active, setActive, onChange } from './store.js';
 import { loadFx, FX } from './data.js';
 import { refreshPrices, processOrders, valuation, snapshot, runBot, fmt, lastPrices } from './trading.js';
-import { $, esc, pct, cls, toast } from './ui.js';
+import { $, esc, pct, cls, toast, modal } from './ui.js';
 
 const ROUTES = {
   panel: ['Panel', () => import('./pages/dashboard.js')],
@@ -83,3 +83,31 @@ tick().catch(e => console.warn(e));
 setInterval(() => { if (document.visibilityState === 'visible') tick({ quiet: true }).catch(() => { }); }, 5 * 60e3);
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
+
+// ---- PWA: "Uygulamayı yükle" ----
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const installBtns = [$('#installSide'), $('#installTop')];
+const showInstall = on => installBtns.forEach(b => b && (b.hidden = !on));
+showInstall(!standalone());
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__installEvt = e; showInstall(true); });
+window.addEventListener('appinstalled', () => { window.__installEvt = null; showInstall(false); toast('Uygulama yüklendi 🎉 Artık ana ekranından açabilirsin.', 'ok'); });
+async function installApp() {
+  const ev = window.__installEvt;
+  if (ev) {
+    ev.prompt();
+    const r = await ev.userChoice.catch(() => null);
+    window.__installEvt = null;
+    if (r && r.outcome === 'accepted') showInstall(false);
+    return;
+  }
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  const steps = ios
+    ? `<ol><li>Safari'de alttaki <b>Paylaş</b> düğmesine (kare ve yukarı ok) dokun.</li><li><b>Ana Ekrana Ekle</b>'yi seç.</li><li>Sağ üstte <b>Ekle</b>'ye dokun.</li></ol><p class="muted">iPhone'da yükleme yalnızca Safari'den yapılabilir.</p>`
+    : android
+      ? `<ol><li>Chrome'da sağ üstteki <b>⋮</b> menüsünü aç.</li><li><b>Uygulamayı yükle</b> ya da <b>Ana ekrana ekle</b>'yi seç.</li><li><b>Yükle</b>'ye dokun.</li></ol>`
+      : `<ol><li>Chrome veya Edge'de adres çubuğunun sağındaki <b>yükle simgesine</b> (⊕ / bilgisayar ve ok) tıkla.</li><li>Ya da menüden (<b>⋮</b> veya <b>…</b>) <b>Uygulamayı yükle / Bu siteyi uygulama olarak yükle</b>'yi seç.</li></ol><p class="muted">Firefox masaüstü yüklemeyi desteklemez; Chrome veya Edge kullan.</p>`;
+  modal(`<h3>📲 Uygulamayı yükle</h3><p>Strateji Lab'ı telefonuna veya bilgisayarına uygulama gibi yükleyebilirsin: kendi simgesi olur, tam ekran açılır, internet yokken de son verilerle çalışır.</p>${steps}<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Tamam</button></div>`);
+}
+installBtns.forEach(b => b && (b.onclick = installApp));
